@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Movie Details</title>
+<style>
+body { background: #111; color: white; font-family: Arial, sans-serif; padding: 20px; }
+.movie { display: flex; gap: 20px; flex-wrap: wrap; }
+img { width: 300px; border-radius: 10px; }
+button { padding: 10px 20px; border-radius: 5px; background: linear-gradient(to right,#e50914,#f40612); color: white; border: none; cursor: pointer; margin-bottom: 20px; transition:0.3s;}
+button:hover { transform: scale(1.05); }
+#trailerBtn { margin-top: 10px; }
+@media screen and (max-width: 768px) {
+  .movie { flex-direction: column; align-items: center; }
+  img { width: 80%; }
+}
+</style>
+</head>
+<body>
+
+<button onclick="goBack()">⬅ Back</button>
+<div id="movieDetails"></div>
+
+<script>
+const API_KEY = "fec78dc22726027e6ca041ecacbb2349"; // 🔴 حط المفتاح ديالك
+const IMG_URL = "https://image.tmdb.org/t/p/w500";
+
+const params = new URLSearchParams(window.location.search);
+const movieId = params.get("id");
+
+async function getMovieDetails() {
+  const res = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?api_key=${API_KEY}`);
+  const data = await res.json();
+
+  document.getElementById("movieDetails").innerHTML = `
+    <div class="movie">
+      <img src="${data.poster_path ? IMG_URL + data.poster_path : ''}">
+      <div>
+        <h1>${data.title}</h1>
+        <p><b>Rating:</b> ${data.vote_average}</p>
+        <p><b>Release:</b> ${data.release_date}</p>
+        <p><b>Genres:</b> ${data.genres.map(g => g.name).join(", ")}</p>
+        <p>${data.overview}</p>
+        <button id="trailerBtn">▶ Watch Trailer</button>
+      </div>
+    </div>
+  `;
+
+  const trailerRes = await fetch(`https://api.themoviedb.org/3/movie/${movieId}/videos?api_key=${API_KEY}`);
+  const trailerData = await trailerRes.json();
+  const trailer = trailerData.results.find(v => v.type === "Trailer" && v.site === "YouTube");
+
+  if (trailer) {
+    document.getElementById("trailerBtn").onclick = () => {
+      window.open(`https://www.youtube.com/watch?v=${trailer.key}`, "_blank");
+    };
+  } else {
+    document.getElementById("trailerBtn").style.display = "none";
+  }
+}
+
+function goBack() {
+  window.history.back();
+}
+
+getMovieDetails();
+</script>
+
+</body>
+</html>

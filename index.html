@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mini Netflix</title>
+<style>
+body { background: #141414; color: white; font-family: Arial, sans-serif; margin:0; }
+header { background: black; padding: 15px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+header h1 { color: red; margin-right: 20px; }
+input, select, button { padding: 8px; border-radius: 5px; border: none; }
+button { cursor: pointer; background: linear-gradient(to right, #e50914, #f40612); color: white; font-weight: bold; transition: 0.3s; }
+button:hover { transform: scale(1.05); }
+.movies { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap: 15px; padding: 20px; }
+.card { background: #222; border-radius: 10px; overflow: hidden; cursor: pointer; transition: 0.3s; position: relative; }
+.card:hover { transform: scale(1.05); box-shadow: 0 10px 20px rgba(255, 0, 0, 0.5); }
+.card img { width: 100%; height: 260px; object-fit: cover; transition: transform 0.3s; }
+.card:hover img { transform: scale(1.1); }
+.card .info { padding: 10px; }
+@media screen and (max-width: 768px) {
+  .movies { grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); }
+}
+@media screen and (max-width: 480px) {
+  .movies { grid-template-columns: repeat(auto-fill, minmax(100px,1fr)); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NETFLIX</h1>
+  <input type="text" id="search" placeholder="Search movie...">
+  <select id="genres"><option value="">All Genres</option></select>
+</header>
+
+<div class="movies" id="movies"></div>
+<div style="text-align:center;"><button id="loadMoreBtn">Load More</button></div>
+
+<script>
+const API_KEY = "fec78dc22726027e6ca041ecacbb2349"; // 🔴 حط المفتاح ديالك
+const IMG_URL = "https://image.tmdb.org/t/p/w500";
+
+let currentPage = 1;
+let currentGenre = "";
+let currentQuery = "";
+
+const moviesDiv = document.getElementById("movies");
+const searchInput = document.getElementById("search");
+const genresSelect = document.getElementById("genres");
+const loadMoreBtn = document.getElementById("loadMoreBtn");
+
+// جلب genres
+async function getGenres() {
+  const res = await fetch(`https://api.themoviedb.org/3/genre/movie/list?api_key=${API_KEY}`);
+  const data = await res.json();
+  data.genres.forEach(genre => {
+    genresSelect.innerHTML += `<option value="${genre.id}">${genre.name}</option>`;
+  });
+}
+
+// جلب الأفلام
+async function getMovies(page=1) {
+  let url = "";
+  if (currentQuery) {
+    url = `https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&query=${currentQuery}&page=${page}`;
+  } else {
+    url = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&with_genres=${currentGenre}&page=${page}`;
+  }
+
+  const res = await fetch(url);
+  const data = await res.json();
+  showMovies(data.results, page > 1);
+}
+
+// عرض الأفلام
+function showMovies(movies, append=false) {
+  if (!append) moviesDiv.innerHTML = "";
+  movies.forEach(movie => {
+    moviesDiv.innerHTML += `
+      <div class="card" onclick="goToDetails(${movie.id})">
+        <img src="${movie.poster_path ? IMG_URL + movie.poster_path : ''}">
+        <div class="info">
+          <h3>${movie.title}</h3>
+          <p>⭐ ${movie.vote_average}</p>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// صفحة التفاصيل
+function goToDetails(id) {
+  window.location.href = "details.html?id=" + id;
+}
+
+// load more
+loadMoreBtn.addEventListener("click", () => {
+  currentPage++;
+  getMovies(currentPage);
+});
+
+// search
+searchInput.addEventListener("keyup", () => {
+  currentQuery = searchInput.value;
+  currentPage = 1;
+  getMovies();
+});
+
+// filter genre
+genresSelect.addEventListener("change", () => {
+  currentGenre = genresSelect.value;
+  currentQuery = "";
+  currentPage = 1;
+  getMovies();
+});
+
+// البداية
+getGenres();
+getMovies();
+</script>
+
+</body>
+</html>
